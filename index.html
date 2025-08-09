@@ -1,0 +1,263 @@
+
+<!doctype html>
+<html lang="uk">
+<head>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0b0f14">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Кут антени">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(console.error);
+      });
+    }
+  </script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <title>Калькулятор кута антени</title>
+  <style>
+    :root {
+      --bg: #0b0f14;
+      --card: #121821;
+      --text: #e7eef6;
+      --muted: #9fb3c8;
+      --accent: #35a0ff;
+      --ok: #36d399;
+      --warn: #ffb86b;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      height: 100%;
+      margin: 0;
+      background: radial-gradient(1200px 800px at 70% -10%, #0f1520 20%, var(--bg) 60%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, "Helvetica Neue", "Apple Color Emoji", "Segoe UI Emoji";
+    }
+    .wrap {
+      min-height: 100%;
+      display: grid;
+      place-items: center;
+      padding: 18px;
+    }
+    .card {
+      width: min(760px, 100%);
+      background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02));
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 20px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.35);
+      backdrop-filter: blur(6px);
+      padding: clamp(16px, 4vw, 28px);
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(22px, 5.5vw, 30px);
+      letter-spacing: 0.3px;
+    }
+    p.sub {
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: clamp(14px, 3.5vw, 16px);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    @media (min-width: 560px) {
+      .grid.two { grid-template-columns: 1fr 1fr; }
+    }
+    .field {
+      background: var(--card);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 14px;
+      padding: 12px;
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    input[type="number"], select {
+      width: 100%;
+      padding: 14px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.1);
+      background: #0f141b;
+      color: var(--text);
+      font-size: 16px;
+      outline: none;
+    }
+    input::placeholder { color: #6f8397; }
+    .result {
+      margin-top: 16px;
+      background: linear-gradient(135deg, rgba(53,160,255,0.1), rgba(255,255,255,0.04));
+      border: 1px solid rgba(53,160,255,0.35);
+      border-radius: 16px;
+      padding: clamp(14px, 3.5vw, 20px);
+    }
+    .angle {
+      font-size: clamp(36px, 9vw, 56px);
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: 0.5px;
+    }
+    .hint {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: clamp(13px, 3.3vw, 15px);
+    }
+    .tips {
+      margin-top: 14px;
+      display: grid;
+      gap: 10px;
+    }
+    .tip {
+      background: #0f141b;
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 14px;
+      color: #cfe2f3;
+    }
+    .bad { border-color: rgba(255,184,107,0.6); color: #ffe2bf; }
+    .good { border-color: rgba(54,211,153,0.55); color: #d8ffed; }
+    .unit {
+      width: 120px;
+      flex: 0 0 auto;
+    }
+    .footer {
+      margin-top: 14px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .footer a { color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>Калькулятор кута антени</h1>
+      <p class="sub">Введи горизонтальну дистанцію та різницю висот — отримаєш кут наведеня (elevation) у градусах. Рахуємо миттєво.</p>
+
+      <div class="grid two">
+        <div class="field">
+          <label>Дистанція по горизонту</label>
+          <div class="row">
+            <input id="distance" type="number" inputmode="decimal" placeholder="Напр. 2500" value="" min="0" step="any">
+            <select id="distanceUnit" class="unit" aria-label="Одиниці дистанції">
+              <option value="m">м</option>
+              <option value="km">км</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Різниця висот (ціль − антена)</label>
+          <div class="row">
+            <input id="height" type="number" inputmode="decimal" placeholder="Напр. 120" value="" step="any">
+            <select id="heightUnit" class="unit" aria-label="Одиниці висоти">
+              <option value="m">м</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="result">
+        <div class="angle" id="angle">—°</div>
+        <div class="hint" id="hint">Введи значення, щоб побачити кут. Плюс — ціль вище, мінус — нижче горизонту.</div>
+
+        <div class="tips">
+          <div class="tip" id="beamTip">Підказка про ширину променя з'явиться тут.</div>
+          <div class="tip" id="fitTip">Підказка щодо «чи поміститься в промінь» з'явиться тут.</div>
+        </div>
+      </div>
+
+      <div class="footer">Формула: <code>кут = atan(Δh / D) · 180/π</code>. Позитивний — наведи «вище». Негативний — «нижче».</div>
+    </div>
+  </div>
+
+  <script>
+    const distance = document.getElementById('distance');
+    const height = document.getElementById('height');
+    const distanceUnit = document.getElementById('distanceUnit');
+    const heightUnit = document.getElementById('heightUnit');
+    const angleEl = document.getElementById('angle');
+    const hintEl = document.getElementById('hint');
+    const beamTip = document.getElementById('beamTip');
+    const fitTip = document.getElementById('fitTip');
+
+    function toMeters(val, unit) {
+      const n = parseFloat(val);
+      if (isNaN(n)) return 0;
+      if (unit === 'km') return n * 1000;
+      return n;
+    }
+
+    function fmt(n, decimals = 2) {
+      return (Math.round(n * Math.pow(10, decimals)) / Math.pow(10, decimals)).toFixed(decimals);
+    }
+
+    function recalc() {
+      const D = toMeters(distance.value, distanceUnit.value);
+      const dH = toMeters(height.value, heightUnit.value);
+      if (D <= 0 || !isFinite(D)) {
+        angleEl.textContent = '—°';
+        hintEl.textContent = 'Введи значення, щоб побачити кут. Плюс — ціль вище, мінус — нижче горизонту.';
+        beamTip.textContent = 'Порада: для патч‑антен типова ширина променя 30–60°, для хеліксів 20–40°.';
+        fitTip.textContent = 'Тут з'явиться оцінка, чи поміститься ціль у основний промінь.';
+        beamTip.className = 'tip';
+        fitTip.className = 'tip';
+        return;
+      }
+      const angleRad = Math.atan2(dH, D); // elevation
+      const angleDeg = angleRad * 180 / Math.PI;
+      const sign = angleDeg > 0 ? '+' : (angleDeg < 0 ? '–' : '');
+      angleEl.textContent = `${sign}${fmt(angleDeg, 2)}°`;
+      hintEl.textContent = angleDeg >= 0
+        ? 'Поверни антену вище горизонту на вказаний кут.'
+        : 'Опусти антену нижче горизонту на вказаний кут.';
+
+      // Beam width helper (rule of thumb)
+      // Suggest common beamwidths and whether angle is small/medium/large
+      const absA = Math.abs(angleDeg);
+      beamTip.textContent = 'Типова ширина променя: патч 30–60°, хелікс 20–40°. Намагайся, щоб кут наведення був у центрі цього діапазону.';
+
+      if (absA < 2) {
+        fitTip.textContent = 'Кут дуже малий (<2°): краще вирівняти антену максимально горизонтально, дрібно підкрутивши.';
+        fitTip.className = 'tip good';
+      } else if (absA <= 25) {
+        fitTip.textContent = 'Кут у робочому діапазоні: більшість патчів/хеліксів накриють ціль в основному промені.';
+        fitTip.className = 'tip good';
+      } else if (absA <= 45) {
+        fitTip.textContent = 'Кут досить крутий: контролюй, щоб ціль лишалась у промені, можливе падіння RSSI по краях.';
+        fitTip.className = 'tip';
+      } else {
+        fitTip.textContent = 'Кут надто великий (>45°): є ризик виходу з основного променя. Подумай про інший майданчик/висоту.';
+        fitTip.className = 'tip bad';
+      }
+    }
+
+    ['input', 'change'].forEach(ev => {
+      distance.addEventListener(ev, recalc);
+      height.addEventListener(ev, recalc);
+      distanceUnit.addEventListener(ev, recalc);
+      heightUnit.addEventListener(ev, recalc);
+    });
+
+    // Prefill a sensible default for quick test
+    distance.value = '';
+    height.value = '';
+    recalc();
+  </script>
+</body>
+</html>
